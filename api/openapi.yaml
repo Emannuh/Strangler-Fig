@@ -1,0 +1,148 @@
+openapi: 3.1.0
+info:
+  title: Shop API
+  version: 1.0.0
+  description: |
+    Public contract for the shop backend. Written first (API-first); the legacy
+    monolith and every new microservice must satisfy it, and the gateway exposes
+    it unchanged while traffic migrates behind it.
+servers:
+  - url: http://localhost:8080
+paths:
+  /products:
+    get:
+      summary: List products
+      operationId: listProducts
+      responses:
+        "200":
+          description: All products
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+  /products/{productId}:
+    get:
+      summary: Get one product
+      operationId: getProduct
+      parameters:
+        - { name: productId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The product
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /customers/{customerId}:
+    get:
+      summary: Get one customer
+      operationId: getCustomer
+      parameters:
+        - { name: customerId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The customer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /orders:
+    post:
+      summary: Place an order
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrderRequest" }
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "422":
+          description: Unknown customer or product, or invalid quantity
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /orders/{orderId}:
+    get:
+      summary: Get one order
+      operationId: getOrder
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "404": { $ref: "#/components/responses/NotFound" }
+components:
+  responses:
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail: {}
+    Product:
+      type: object
+      additionalProperties: false
+      required: [id, name, price_cents, currency]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        price_cents: { type: integer, minimum: 0 }
+        currency: { type: string, enum: [USD] }
+    Customer:
+      type: object
+      additionalProperties: false
+      required: [id, name, email]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+    OrderRequest:
+      type: object
+      additionalProperties: false
+      required: [customer_id, items]
+      properties:
+        customer_id: { type: string }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [product_id, quantity]
+            properties:
+              product_id: { type: string }
+              quantity: { type: integer, minimum: 1 }
+    Order:
+      type: object
+      additionalProperties: false
+      required: [id, customer_id, items, total_cents, currency, status]
+      properties:
+        id: { type: string }
+        customer_id: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [product_id, quantity, unit_price_cents]
+            properties:
+              product_id: { type: string }
+              quantity: { type: integer, minimum: 1 }
+              unit_price_cents: { type: integer, minimum: 0 }
+        total_cents: { type: integer, minimum: 0 }
+        currency: { type: string, enum: [USD] }
+        status: { type: string, enum: [created] }

@@ -1,0 +1,27 @@
+services:
+  gateway:
+    build: ./services/gateway
+    ports:
+      - "8080:8000"
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    depends_on: [legacy, catalog, orders]
+
+  legacy:
+    build: ./services/legacy
+    ports:
+      - "8001:8000"
+
+  catalog:
+    build: ./services/catalog
+    ports:
+      - "8002:8000"
+
+  orders:
+    build: ./services/orders
+    ports:
+      - "8003:8000"
+    environment:
+      CATALOG_URL: http://catalog:8000
+      CUSTOMERS_URL: http://legacy:8000
+    depends_on: [catalog, legacy]

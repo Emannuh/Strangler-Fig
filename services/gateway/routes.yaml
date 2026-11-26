@@ -1,0 +1,27 @@
+# Strangler Fig route table.
+# Anything not listed goes to default_upstream (the legacy monolith).
+# weight = % of clients sent to the new service (sticky per X-Client-ID).
+
+default_upstream: legacy
+
+upstreams:
+  legacy: http://legacy:8000
+  catalog: http://catalog:8000
+  orders: http://orders:8000
+
+routes:
+  # Phase 1 complete: products fully served by the catalog service.
+  - prefix: /products
+    upstream: catalog
+    weight: 100
+    fallback: true
+
+  # Phase 2 in progress: a quarter of clients use the new orders service.
+  # read_through finds orders that were created in the monolith.
+  - prefix: /orders
+    upstream: orders
+    weight: 25
+    fallback: true
+    read_through: true
+
+  # /customers is not migrated yet, so it is not listed.
