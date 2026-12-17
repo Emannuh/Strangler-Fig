@@ -14,6 +14,8 @@ flowchart LR
     G -. "fallback on error,<br/>read-through on 404" .-> L
 ```
 
+See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for the routing decision flow, migration timeline, testing strategy and CI pipeline.
+
 ## What it shows
 
 | Concept | Where |
